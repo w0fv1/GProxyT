@@ -10,7 +10,7 @@ internal sealed record DiagnosticSnapshot(
     ChatGptInstallation? Installation,
     string? Error);
 
-internal sealed class EnvironmentDiagnostics(IChatGptInstallationLocator installationLocator)
+internal sealed class EnvironmentDiagnostics(IChatGptInstallationLocator installationLocator, IApplicationLog log)
 {
     public async Task<DiagnosticSnapshot> InspectAsync(ProxyEndpoint proxy)
     {
@@ -22,33 +22,33 @@ internal sealed class EnvironmentDiagnostics(IChatGptInstallationLocator install
         }
         catch (Exception exception)
         {
+            log.Error(exception, "installation_diagnostics_failed");
             error = exception.Message;
         }
 
-        var proxyReachable = await CanConnectAsync(proxy);
-        return new DiagnosticSnapshot(IsSystemProxyEnabled(), proxyReachable, installation, error);
-    }
-
-    public async Task EnsureProxyReachableAsync(ProxyEndpoint proxy)
-    {
-        if (!await CanConnectAsync(proxy))
+        try
         {
-            throw new ProxyUnavailableException(proxy);
+            await EnsureProxyReachableAsync(proxy);
+            return new DiagnosticSnapshot(IsSystemProxyEnabled(), true, installation, error);
+        }
+        catch (ProxyUnavailableException exception)
+        {
+            log.Error(exception, "proxy_diagnostics_failed");
+            return new DiagnosticSnapshot(IsSystemProxyEnabled(), false, installation, error);
         }
     }
 
-    private static async Task<bool> CanConnectAsync(ProxyEndpoint proxy)
+    public async Task EnsureProxyReachableAsync(ProxyEndpoint proxy)
     {
         var uri = new Uri(proxy.Value);
         using var client = new TcpClient();
         try
         {
             await client.ConnectAsync(uri.Host, uri.Port).WaitAsync(TimeSpan.FromSeconds(2));
-            return true;
         }
-        catch
+        catch (Exception exception)
         {
-            return false;
+            throw new ProxyUnavailableException(proxy, exception);
         }
     }
 

@@ -11,9 +11,11 @@ namespace Gproxyt;
 public partial class SettingsWindow : FluentWindow
 {
     private readonly LauncherSettings currentSettings;
+    private readonly IApplicationLog log;
 
-    internal SettingsWindow(LauncherSettings settings)
+    internal SettingsWindow(LauncherSettings settings, IApplicationLog log)
     {
+        this.log = log;
         currentSettings = settings;
         Settings = settings;
         InitializeComponent();
@@ -48,8 +50,9 @@ public partial class SettingsWindow : FluentWindow
                 ((LanguageOption)LanguageComboBox.SelectedItem).Name);
             DialogResult = true;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            log.Error(exception, "settings_validation_failed");
             MessageBox.Show(this, AppLocalization.Current["InvalidProxySettings"], "GProxyT", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
