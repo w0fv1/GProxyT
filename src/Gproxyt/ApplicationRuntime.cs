@@ -15,10 +15,12 @@ internal sealed class ApplicationRuntime
         this.log = log;
         installationLocator = new ChatGptInstallationLocator(new WindowsPackageRegistrationSource(log));
         launcher = new GproxytLauncher(installationLocator, new WindowsProcessManager(log));
-        Diagnostics = new EnvironmentDiagnostics(installationLocator);
+        Diagnostics = new EnvironmentDiagnostics(installationLocator, log);
     }
 
     public EnvironmentDiagnostics Diagnostics { get; }
+
+    internal IApplicationLog Log => log;
 
     public string FormatLaunchFailure(Exception exception) => LaunchFailureMessage.Format(exception, log.FilePath);
 

@@ -42,7 +42,7 @@ public partial class MainWindow : FluentWindow
             return;
         }
 
-        settingsWindow = new SettingsWindow(settings) { Owner = this };
+        settingsWindow = new SettingsWindow(settings, runtime.Log) { Owner = this };
         try
         {
             if (settingsWindow.ShowDialog() == true)
@@ -57,8 +57,9 @@ public partial class MainWindow : FluentWindow
                     Language = XmlLanguage.GetLanguage(AppLocalization.Current.Culture.IetfLanguageTag);
                     UpdateProxyEndpointText();
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
+                    runtime.Log.Error(exception, "settings_save_failed");
                     MessageBox.Show(this, AppLocalization.Current["SettingsSaveFailed"], "GProxyT", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
